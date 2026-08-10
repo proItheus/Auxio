@@ -1,5 +1,8 @@
 {
-  pkgs ? import <nixpkgs> { config.android_sdk.accept_license = true; config.allowUnfree=true;},
+  pkgs ? import <nixpkgs> {
+    config.android_sdk.accept_license = true;
+    config.allowUnfree = true;
+  },
 }:
 
 let
@@ -13,10 +16,14 @@ let
     includeEmulator = false;
     includeSystemImages = false;
     includeNDK = true; # set true only if you need C/C++ (ndk-build)
+    ndkVersion = "28.2.13676358"; # must match ndk_version in build.gradle
 
     # API levels your app targets; "latest" works too
-    platformVersions = [ "36" ];
-    buildToolsVersions = [ "35.0.0" ]; # match your build.gradle
+    platformVersions = [
+      "36"
+      "35"
+    ];
+    buildToolsVersions = [ "36.0.0" ]; # match your build.gradle
   };
   android_home = "${sdk.androidsdk}/libexec/android-sdk";
 in
@@ -24,6 +31,8 @@ pkgs.mkShell {
   packages = [
     sdk.androidsdk
     sdk.platform-tools # adb, fastboot — the real-device tools
+
+    pkgs.cmake
   ];
 
   JAVA_HOME = pkgs.jdk.home;
