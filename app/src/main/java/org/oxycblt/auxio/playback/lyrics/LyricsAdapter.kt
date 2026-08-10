@@ -15,11 +15,12 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
+ 
 package org.oxycblt.auxio.playback.lyrics
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.appcompat.R as AR
 import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.R as MR
@@ -80,7 +81,7 @@ class LyricsAdapter(private val onLineClick: (LyricLine) -> Unit) :
             )
             binding.root.setTextColor(
                 binding.root.context.getAttrColorCompat(
-                    if (isActive) MR.attr.colorPrimary else android.R.attr.textColorSecondary
+                    if (isActive) AR.attr.colorPrimary else android.R.attr.textColorSecondary
                 )
             )
             binding.root.setOnClickListener { onLineClick(line) }

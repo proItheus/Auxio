@@ -26,20 +26,18 @@ class LyricsParserTest {
     fun parsesHeadersMultipleTimestampsAndOffset() {
         val lines =
             LyricsParser.parse(
-                """[ar:Artist]
-                    [offset:-100]
-                    [00:01.25][00:03]hello
-                    [00:02,5]world
-                    [00:70.00]invalid
-                """.trimIndent()
+                """
+                [ar:Artist]
+                                    [offset:-100]
+                                    [00:01.25][00:03]hello
+                                    [00:02,5]world
+                                    [00:70.00]invalid
+                """
+                    .trimIndent()
             )
 
         assertEquals(
-            listOf(
-                LyricLine(1_150, "hello"),
-                LyricLine(2_400, "world"),
-                LyricLine(2_900, "hello"),
-            ),
+            listOf(LyricLine(1_150, "hello"), LyricLine(2_400, "world"), LyricLine(2_900, "hello")),
             lines,
         )
     }

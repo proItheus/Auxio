@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
+ 
 package org.oxycblt.auxio.playback.lyrics
 
 import android.content.ContentResolver
@@ -64,9 +64,10 @@ class LyricsRepository @Inject constructor(@ApplicationContext context: Context)
             return null
         }
         val volumeName = song.path.volume.mediaStoreName ?: return null
-        val relativePath = song.path.directory.components.unixString.let { directory ->
-            if (directory.isEmpty()) "" else "$directory/"
-        }
+        val relativePath =
+            song.path.directory.components.unixString.let { directory ->
+                if (directory.isEmpty()) "" else "$directory/"
+            }
         val filesUri = MediaStore.Files.getContentUri(volumeName)
         val placeholders = names.joinToString(",") { "?" }
         val selection =
@@ -78,7 +79,10 @@ class LyricsRepository @Inject constructor(@ApplicationContext context: Context)
                 contentResolver
                     .query(
                         filesUri,
-                        arrayOf(MediaStore.Files.FileColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME),
+                        arrayOf(
+                            MediaStore.Files.FileColumns._ID,
+                            MediaStore.MediaColumns.DISPLAY_NAME,
+                        ),
                         selection,
                         arguments,
                         null,
@@ -109,11 +113,11 @@ class LyricsRepository @Inject constructor(@ApplicationContext context: Context)
                 if (separator <= 0) return@runCatching null
                 val parentId = documentId.substring(0, separator)
                 val treeUri =
-                    runCatching {
-                            DocumentsContract.getTreeDocumentId(song.uri)
-                        }
+                    runCatching { DocumentsContract.getTreeDocumentId(song.uri) }
                         .getOrNull()
-                        ?.let { treeId -> DocumentsContract.buildTreeDocumentUri(authority, treeId) }
+                        ?.let { treeId ->
+                            DocumentsContract.buildTreeDocumentUri(authority, treeId)
+                        }
                 names.firstNotNullOfOrNull { name ->
                     val siblingId = "$parentId/$name"
                     val siblingUri =
@@ -136,16 +140,19 @@ class LyricsRepository @Inject constructor(@ApplicationContext context: Context)
             if (song.uri.scheme == ContentResolver.SCHEME_FILE) {
                 song.uri.path?.let(::IoFile)?.parentFile
             } else {
-                song.path.volume.components?.components?.fold(IoFile(IoFile.separator)) { file, component ->
-                    file.resolve(component)
-                }?.let { volumeRoot ->
-                    song.path.directory.components.components.fold(volumeRoot) { file, component ->
-                        file.resolve(component)
+                song.path.volume.components
+                    ?.components
+                    ?.fold(IoFile(IoFile.separator)) { file, component -> file.resolve(component) }
+                    ?.let { volumeRoot ->
+                        song.path.directory.components.components.fold(volumeRoot) { file, component
+                            ->
+                            file.resolve(component)
+                        }
                     }
-                }
-            }
-            ?: return null
-        return names.firstNotNullOfOrNull { name -> readText(Uri.fromFile(IoFile(directory, name))) }
+            } ?: return null
+        return names.firstNotNullOfOrNull { name ->
+            readText(Uri.fromFile(IoFile(directory, name)))
+        }
     }
 
     private fun readEmbeddedLyrics(uri: Uri): String? =
@@ -177,8 +184,10 @@ class LyricsRepository @Inject constructor(@ApplicationContext context: Context)
 
     private fun decode(bytes: ByteArray, count: Int): String {
         return when {
-            count >= 3 && bytes[0] == 0xEF.toByte() && bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte() ->
-                String(bytes, 3, count - 3, StandardCharsets.UTF_8)
+            count >= 3 &&
+                bytes[0] == 0xEF.toByte() &&
+                bytes[1] == 0xBB.toByte() &&
+                bytes[2] == 0xBF.toByte() -> String(bytes, 3, count - 3, StandardCharsets.UTF_8)
             count >= 2 && bytes[0] == 0xFF.toByte() && bytes[1] == 0xFE.toByte() ->
                 String(bytes, 2, count - 2, StandardCharsets.UTF_16LE)
             count >= 2 && bytes[0] == 0xFE.toByte() && bytes[1] == 0xFF.toByte() ->
