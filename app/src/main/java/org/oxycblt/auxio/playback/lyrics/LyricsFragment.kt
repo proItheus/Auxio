@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
+ 
 package org.oxycblt.auxio.playback.lyrics
 
 import android.net.Uri
@@ -62,7 +62,6 @@ class LyricsFragment : ViewBindingBottomSheetDialogFragment<FragmentLyricsBindin
         lyricsJob?.cancel()
         lyricsJob = null
         binding.lyricsRecycler.adapter = null
-        binding.lyricsToolbar.setNavigationOnClickListener(null)
     }
 
     private fun updateSong(song: Song?) {
@@ -72,24 +71,27 @@ class LyricsFragment : ViewBindingBottomSheetDialogFragment<FragmentLyricsBindin
         lyricsAdapter.submitList(emptyList())
         val binding = binding ?: return
         binding.lyricsEmpty.isVisible = true
-        binding.lyricsEmpty.setText(if (song == null) R.string.lng_no_lyrics else R.string.lng_lyrics_loading)
+        binding.lyricsEmpty.setText(
+            if (song == null) R.string.lng_no_lyrics else R.string.lng_lyrics_loading
+        )
         if (song == null) {
             return
         }
 
-        lyricsJob = viewLifecycleOwner.lifecycleScope.launch {
-            val lines = lyricsRepository.load(song)
-            if (currentSongUri != song.uri) {
-                return@launch
+        lyricsJob =
+            viewLifecycleOwner.lifecycleScope.launch {
+                val lines = lyricsRepository.load(song)
+                if (currentSongUri != song.uri) {
+                    return@launch
+                }
+                lyricsCursor = LyricsCursor(lines)
+                lyricsAdapter.submitList(lines)
+                binding.lyricsEmpty.isVisible = lines.isEmpty()
+                if (lines.isEmpty()) {
+                    binding.lyricsEmpty.setText(R.string.lng_no_lyrics)
+                }
+                updatePosition(playbackModel.positionDs.value)
             }
-            lyricsCursor = LyricsCursor(lines)
-            lyricsAdapter.submitList(lines)
-            binding.lyricsEmpty.isVisible = lines.isEmpty()
-            if (lines.isEmpty()) {
-                binding.lyricsEmpty.setText(R.string.lng_no_lyrics)
-            }
-            updatePosition(playbackModel.positionDs.value)
-        }
     }
 
     private fun updatePosition(positionDs: Long) {

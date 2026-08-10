@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
+ 
 package org.oxycblt.auxio.playback.lyrics
 
 /** A line of lyrics and the position at which it starts. */
@@ -24,8 +24,7 @@ data class LyricLine(val startMs: Long, val text: String)
 /** Parser and timing helpers for the LRC lyric format. */
 object LyricsParser {
     private val timestampPattern = Regex("""\[(\d+):(\d{1,2})(?:[.,:](\d{1,3}))?\]""")
-    private val offsetPattern =
-        Regex("""^\[offset\s*:\s*([+-]?\d+)\]$""", RegexOption.IGNORE_CASE)
+    private val offsetPattern = Regex("""^\[offset\s*:\s*([+-]?\d+)\]$""", RegexOption.IGNORE_CASE)
 
     /**
      * Parse an LRC document into chronologically ordered lyric lines.
@@ -39,9 +38,10 @@ object LyricsParser {
             lines
                 .asSequence()
                 .map(String::trim)
-                .mapNotNull { line -> offsetPattern.matchEntire(line)?.groupValues?.get(1)?.toLongOrNull() }
-                .firstOrNull()
-                ?: 0L
+                .mapNotNull { line ->
+                    offsetPattern.matchEntire(line)?.groupValues?.get(1)?.toLongOrNull()
+                }
+                .firstOrNull() ?: 0L
 
         return lines
             .flatMap { rawLine ->
@@ -85,8 +85,7 @@ object LyricsParser {
                                 Math.addExact(timestamp, offsetMs)
                             }
                             .getOrNull()
-                            ?.coerceAtLeast(0L)
-                            ?: return@mapNotNull null
+                            ?.coerceAtLeast(0L) ?: return@mapNotNull null
                     LyricLine(timestampMs, text)
                 }
             }
@@ -94,7 +93,9 @@ object LyricsParser {
             .sortedBy(LyricLine::startMs)
     }
 
-    /** Return the last line that started at or before [positionMs], or `-1` before the first line. */
+    /**
+     * Return the last line that started at or before [positionMs], or `-1` before the first line.
+     */
     fun activeIndex(lines: List<LyricLine>, positionMs: Long): Int {
         var low = 0
         var high = lines.lastIndex
@@ -112,7 +113,10 @@ object LyricsParser {
     }
 }
 
-/** Tracks the active line of a sorted [LyricLine] list, advancing only when the position leaves the current line's interval. */
+/**
+ * Tracks the active line of a sorted [LyricLine] list, advancing only when the position leaves the
+ * current line's interval.
+ */
 class LyricsCursor(private val lines: List<LyricLine>) {
     private var index = -1
 

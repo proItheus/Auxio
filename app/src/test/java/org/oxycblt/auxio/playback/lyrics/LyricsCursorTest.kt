@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
+ 
 package org.oxycblt.auxio.playback.lyrics
 
 import org.junit.Assert.assertEquals
@@ -24,8 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LyricsCursorTest {
-    private val lines =
-        listOf(LyricLine(1_000, "a"), LyricLine(2_500, "b"), LyricLine(4_000, "c"))
+    private val lines = listOf(LyricLine(1_000, "a"), LyricLine(2_500, "b"), LyricLine(4_000, "c"))
 
     @Test
     fun steadyStateAdvancesOnlyAtBoundaries() {
