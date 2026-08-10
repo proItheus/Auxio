@@ -106,7 +106,11 @@ class LyricsFragment : ViewBindingBottomSheetDialogFragment<FragmentLyricsBindin
 
     private fun seekToLine(line: LyricLine) {
         val song = playbackModel.song.value ?: return
-        playbackModel.seekToMs(line.startMs.coerceIn(0L, song.durationMs))
+        // Round the target up to a deci-second boundary: the position flow is quantized with
+        // floorDiv(100), so seeking to an exact start would be reported one tick as slightly
+        // before the line, briefly re-highlighting the previous line.
+        val targetMs = ((line.startMs + 99) / 100) * 100
+        playbackModel.seekToMs(targetMs.coerceIn(0L, song.durationMs))
     }
 
     companion object {
