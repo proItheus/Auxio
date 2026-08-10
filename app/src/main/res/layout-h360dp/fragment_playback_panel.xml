@@ -38,17 +38,12 @@
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginStart="@dimen/spacing_medium"
-        android:layout_marginTop="@dimen/spacing_medium"
-        android:background="?attr/colorSurfaceContainerLow"
-        android:clickable="true"
-        android:clipToPadding="false"
-        android:focusable="true"
+        android:layout_marginEnd="@dimen/spacing_medium"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@+id/playback_seek_bar"
-        app:layout_constraintDimensionRatio="1"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/playback_toolbar"
-        app:layout_constraintVertical_chainStyle="packed" />
+        app:layout_constraintTop_toBottomOf="@+id/playback_toolbar" />
 
 
     <LinearLayout

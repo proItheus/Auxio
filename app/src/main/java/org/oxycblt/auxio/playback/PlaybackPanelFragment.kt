@@ -44,8 +44,8 @@ import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.oxycblt.auxio.R
-import org.oxycblt.auxio.databinding.FragmentLyricsBinding
 import org.oxycblt.auxio.databinding.FragmentPlaybackPanelBinding
+import org.oxycblt.auxio.databinding.ViewLyricsBinding
 import org.oxycblt.auxio.detail.DetailViewModel
 import org.oxycblt.auxio.list.ListViewModel
 import org.oxycblt.auxio.music.resolve
@@ -53,7 +53,6 @@ import org.oxycblt.auxio.music.resolveNames
 import org.oxycblt.auxio.playback.lyrics.LyricLine
 import org.oxycblt.auxio.playback.lyrics.LyricsAdapter
 import org.oxycblt.auxio.playback.lyrics.LyricsCursor
-import org.oxycblt.auxio.playback.lyrics.LyricsFragment
 import org.oxycblt.auxio.playback.lyrics.LyricsRepository
 import org.oxycblt.auxio.playback.queue.QueueViewModel
 import org.oxycblt.auxio.playback.state.RepeatMode
@@ -96,7 +95,7 @@ class PlaybackPanelFragment :
     private val lyricsAdapter = LyricsAdapter(::seekToLyric)
     private var equalizerLauncher: ActivityResultLauncher<Intent>? = null
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
-    private var lyricsBinding: FragmentLyricsBinding? = null
+    private var lyricsBinding: ViewLyricsBinding? = null
     private var lyricsLoadJob: Job? = null
     private var lyricsCursor: LyricsCursor? = null
     private var lyricsSongUri: Uri? = null
@@ -156,11 +155,8 @@ class PlaybackPanelFragment :
         }
 
         lyricsBinding =
-            FragmentLyricsBinding.inflate(layoutInflater, binding.playbackLyricsContainer, true)
-        lyricsBinding?.apply {
-            lyricsToolbar.setNavigationOnClickListener { hideLyrics() }
-            lyricsRecycler.adapter = lyricsAdapter
-        }
+            ViewLyricsBinding.inflate(layoutInflater, binding.playbackLyricsContainer, true)
+        lyricsBinding?.lyricsRecycler?.adapter = lyricsAdapter
 
         // Set up fast seek overlay
         binding.playbackSong.apply {
@@ -285,7 +281,11 @@ class PlaybackPanelFragment :
         }
 
         if (item.itemId == R.id.action_open_lyrics) {
-            LyricsFragment.show(parentFragmentManager)
+            if (lyricsVisible) {
+                hideLyrics()
+            } else {
+                onSingleTap()
+            }
             return true
         }
 
@@ -473,8 +473,10 @@ class PlaybackPanelFragment :
                     lyricsVisible = true
                     binding?.apply {
                         playbackPager.isInvisible = true
+                        playbackInfoContainer.isInvisible = true
                         playbackLyricsContainer.isVisible = true
                     }
+                    updateLyricsAction()
                 }
                 updatePosition(playbackModel.positionDs.value)
             }
@@ -490,7 +492,15 @@ class PlaybackPanelFragment :
         binding?.apply {
             playbackLyricsContainer.isVisible = false
             playbackPager.isInvisible = false
+            playbackInfoContainer.isInvisible = false
         }
+        updateLyricsAction()
+    }
+
+    private fun updateLyricsAction() {
+        binding?.playbackToolbar?.getMenuButton(R.id.action_open_lyrics)?.setIconResource(
+            if (lyricsVisible) R.drawable.ic_close_24 else R.drawable.ic_lyrics_24
+        )
     }
 
     private fun seekToLyric(line: LyricLine) {
