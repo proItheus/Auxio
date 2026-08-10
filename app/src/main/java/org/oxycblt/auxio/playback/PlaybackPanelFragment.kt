@@ -22,6 +22,7 @@ import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.media.audiofx.AudioEffect
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -30,6 +31,8 @@ import android.view.View
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.Toolbar
+import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.fragment.app.activityViewModels
@@ -38,13 +41,18 @@ import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.math.abs
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.oxycblt.auxio.R
+import org.oxycblt.auxio.databinding.FragmentLyricsBinding
 import org.oxycblt.auxio.databinding.FragmentPlaybackPanelBinding
 import org.oxycblt.auxio.detail.DetailViewModel
 import org.oxycblt.auxio.list.ListViewModel
 import org.oxycblt.auxio.music.resolve
 import org.oxycblt.auxio.music.resolveNames
+import org.oxycblt.auxio.playback.lyrics.LyricLine
+import org.oxycblt.auxio.playback.lyrics.LyricsAdapter
+import org.oxycblt.auxio.playback.lyrics.LyricsCursor
 import org.oxycblt.auxio.playback.lyrics.LyricsFragment
 import org.oxycblt.auxio.playback.lyrics.LyricsRepository
 import org.oxycblt.auxio.playback.queue.QueueViewModel
@@ -85,8 +93,14 @@ class PlaybackPanelFragment :
     private val detailModel: DetailViewModel by activityViewModels()
     private val listModel: ListViewModel by activityViewModels()
     private val queueModel: QueueViewModel by viewModels()
+    private val lyricsAdapter = LyricsAdapter(::seekToLyric)
     private var equalizerLauncher: ActivityResultLauncher<Intent>? = null
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
+    private var lyricsBinding: FragmentLyricsBinding? = null
+    private var lyricsLoadJob: Job? = null
+    private var lyricsCursor: LyricsCursor? = null
+    private var lyricsSongUri: Uri? = null
+    private var lyricsVisible = false
     private var currentPagerPosition = 0
 
     @Inject lateinit var lyricsRepository: LyricsRepository
@@ -119,7 +133,7 @@ class PlaybackPanelFragment :
             setOnMenuItemClickListener(this@PlaybackPanelFragment)
         }
 
-        binding.playbackPager?.apply {
+        binding.playbackPager.apply {
             adapter = coverPagerAdapter
             userAwarePagerCallback =
                 UserAwarePagerCallback(this) {
@@ -139,15 +153,13 @@ class PlaybackPanelFragment :
             // Make it easier to collapse the bottom sheet
             dampen()
             offscreenPageLimit = 1
-            // Open the lyrics sheet from the album cover, only reacting when lyrics exist.
-            setOnClickListener {
-                val song = playbackModel.song.value ?: return@setOnClickListener
-                viewLifecycleOwner.lifecycleScope.launch {
-                    if (lyricsRepository.load(song).isNotEmpty()) {
-                        LyricsFragment.show(parentFragmentManager)
-                    }
-                }
-            }
+        }
+
+        lyricsBinding =
+            FragmentLyricsBinding.inflate(layoutInflater, binding.playbackLyricsContainer, true)
+        lyricsBinding?.apply {
+            lyricsToolbar.setNavigationOnClickListener { hideLyrics() }
+            lyricsRecycler.adapter = lyricsAdapter
         }
 
         // Set up fast seek overlay
@@ -235,13 +247,20 @@ class PlaybackPanelFragment :
 
     override fun onDestroyBinding(binding: FragmentPlaybackPanelBinding) {
         equalizerLauncher = null
+        lyricsLoadJob?.cancel()
+        lyricsLoadJob = null
+        lyricsCursor = null
+        lyricsSongUri = null
+        lyricsBinding?.lyricsRecycler?.adapter = null
+        lyricsBinding = null
+        lyricsVisible = false
         binding.playbackRepeat.clearPendingIcon()
         binding.playbackSong.isSelected = false
         binding.playbackArtist.isSelected = false
         binding.playbackAlbum?.isSelected = false
         binding.playbackToolbar.setOnMenuItemClickListener(null)
         userAwarePagerCallback?.release()
-        binding.playbackPager?.adapter = null
+        binding.playbackPager.adapter = null
     }
 
     override fun onMenuItemClick(item: MenuItem): Boolean {
@@ -279,7 +298,7 @@ class PlaybackPanelFragment :
 
     private fun updateSong(song: Song?) {
         if (song == null) {
-            // Nothing to do.
+            hideLyrics()
             return
         }
 
@@ -290,6 +309,14 @@ class PlaybackPanelFragment :
         binding.playbackArtist.text = song.artists.resolveNames(context)
         binding.playbackAlbum?.text = song.album.name.resolve(context)
         binding.playbackSeekBar?.durationDs = song.durationMs.msToDs()
+
+        if (lyricsLoadJob?.isActive == true && lyricsSongUri != song.uri) {
+            lyricsLoadJob?.cancel()
+            lyricsLoadJob = null
+        }
+        if (lyricsVisible && lyricsSongUri != song.uri) {
+            loadLyrics(song)
+        }
     }
 
     private fun updateParent(parent: MusicParent?) {
@@ -301,6 +328,13 @@ class PlaybackPanelFragment :
 
     private fun updatePosition(positionDs: Long) {
         requireBinding().playbackSeekBar?.positionDs = positionDs
+
+        val cursor = lyricsCursor ?: return
+        if (!cursor.update(positionDs.dsToMs())) return
+        val activeIndex = cursor.activeIndex
+        if (lyricsAdapter.setActiveIndex(activeIndex) && activeIndex >= 0) {
+            lyricsBinding?.lyricsRecycler?.smoothScrollToPosition(activeIndex)
+        }
     }
 
     private fun updateRepeat(repeatMode: RepeatMode) {
@@ -397,6 +431,75 @@ class PlaybackPanelFragment :
                 binding.playbackPager.setCurrentItem(command.scroll, false)
             }
         }
+    }
+
+    override fun onSingleTap() {
+        if (lyricsVisible || lyricsLoadJob?.isActive == true) return
+        playbackModel.song.value?.let(::loadLyrics)
+    }
+
+    private fun loadLyrics(song: Song) {
+        val songUri = song.uri
+        lyricsLoadJob?.cancel()
+        lyricsSongUri = songUri
+        lyricsCursor = null
+        lyricsAdapter.submitList(emptyList())
+        if (lyricsVisible) {
+            lyricsBinding?.lyricsEmpty?.apply {
+                isVisible = true
+                setText(R.string.lng_lyrics_loading)
+            }
+        }
+
+        lyricsLoadJob =
+            viewLifecycleOwner.lifecycleScope.launch {
+                val lines = lyricsRepository.load(song)
+                if (lyricsSongUri != songUri || playbackModel.song.value?.uri != songUri) {
+                    return@launch
+                }
+                if (lines.isEmpty()) {
+                    if (lyricsVisible) {
+                        hideLyrics()
+                    } else {
+                        lyricsSongUri = null
+                    }
+                    return@launch
+                }
+
+                lyricsCursor = LyricsCursor(lines)
+                lyricsAdapter.submitList(lines)
+                lyricsBinding?.lyricsEmpty?.isVisible = false
+                if (!lyricsVisible) {
+                    lyricsVisible = true
+                    binding?.apply {
+                        playbackPager.isInvisible = true
+                        playbackLyricsContainer.isVisible = true
+                    }
+                }
+                updatePosition(playbackModel.positionDs.value)
+            }
+    }
+
+    private fun hideLyrics() {
+        lyricsLoadJob?.cancel()
+        lyricsLoadJob = null
+        lyricsCursor = null
+        lyricsSongUri = null
+        lyricsAdapter.submitList(emptyList())
+        lyricsVisible = false
+        binding?.apply {
+            playbackLyricsContainer.isVisible = false
+            playbackPager.isInvisible = false
+        }
+    }
+
+    private fun seekToLyric(line: LyricLine) {
+        val song = playbackModel.song.value ?: return
+        // Round the target up to a deci-second boundary: the position flow is quantized with
+        // floorDiv(100), so seeking to an exact start would be reported one tick as slightly
+        // before the line, briefly re-highlighting the previous line.
+        val targetMs = ((line.startMs + 99) / 100) * 100
+        playbackModel.seekToMs(targetMs.coerceIn(0L, song.durationMs))
     }
 
     private fun navigateToCurrentSong() {
