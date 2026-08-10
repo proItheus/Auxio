@@ -11,13 +11,17 @@ let
   #   licenseAccepted = true;   # express consent to SDK EULAs
   # };
 
+  # must match musikr's externalNativeBuild cmake version; the SDK's cmake is also used to
+  # assemble the vendored taglib, so keep the PATH line below in sync.
+  cmakeVersion = "3.22.1";
+
   sdk = pkgs.androidenv.composeAndroidPackages {
     # --- the three flags that keep emulator/system images out ---
     includeEmulator = false;
     includeSystemImages = false;
     includeNDK = true; # set true only if you need C/C++ (ndk-build)
     ndkVersion = "28.2.13676358"; # must match ndk_version in build.gradle
-    cmakeVersions = [ "3.22.1" ]; # must match musikr's externalNativeBuild cmake version
+    cmakeVersions = [ cmakeVersion ]; # must match musikr's externalNativeBuild cmake version
 
     # API levels your app targets; "latest" works too
     platformVersions = [
@@ -42,5 +46,7 @@ pkgs.mkShell {
     cat > local.properties <<EOF
     sdk.dir=${android_home}
     EOF
+    # The vendored taglib build (assembleTaglib) invokes a host cmake from PATH.
+    export PATH="${android_home}/cmake/${cmakeVersion}/bin:$PATH"
   '';
 }
