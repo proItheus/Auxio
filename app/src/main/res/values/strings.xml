@@ -122,6 +122,7 @@
     <string name="lbl_lyrics">Lyrics</string>
     <string name="lng_lyrics_loading">Loading lyrics…</string>
     <string name="lng_no_lyrics">No synced lyrics found for this song.</string>
+    <string name="desc_close_lyrics">Close lyrics</string>
     <string name="lbl_play">Play</string>
     <string name="lbl_shuffle">Shuffle</string>
 
