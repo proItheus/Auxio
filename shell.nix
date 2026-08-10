@@ -17,6 +17,7 @@ let
     includeSystemImages = false;
     includeNDK = true; # set true only if you need C/C++ (ndk-build)
     ndkVersion = "28.2.13676358"; # must match ndk_version in build.gradle
+    cmakeVersions = [ "3.22.1" ]; # must match musikr's externalNativeBuild cmake version
 
     # API levels your app targets; "latest" works too
     platformVersions = [
@@ -31,8 +32,6 @@ pkgs.mkShell {
   packages = [
     sdk.androidsdk
     sdk.platform-tools # adb, fastboot — the real-device tools
-
-    pkgs.cmake
   ];
 
   JAVA_HOME = pkgs.jdk.home;
