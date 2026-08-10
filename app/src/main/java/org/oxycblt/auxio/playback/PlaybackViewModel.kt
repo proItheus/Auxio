@@ -451,8 +451,13 @@ constructor(
      * @param positionDs The position to seek to, in deci-seconds (1/10th of a second).
      */
     fun seekTo(positionDs: Long) {
-        L.d("Seeking to ${positionDs}ds")
-        playbackManager.seekTo(positionDs.dsToMs())
+        seekToMs(positionDs.dsToMs())
+    }
+
+    /** Seek to the given millisecond position in the currently playing [Song]. */
+    fun seekToMs(positionMs: Long) {
+        L.d("Seeking to ${positionMs}ms")
+        playbackManager.seekTo(positionMs)
     }
 
     /** Step back by 10 seconds in the current song. */

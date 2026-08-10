@@ -6,4 +6,9 @@
         android:icon="@drawable/ic_config_24"
         android:title="@string/lbl_equalizer"
         app:showAsAction="always" />
+    <item
+        android:id="@+id/action_open_lyrics"
+        android:icon="@drawable/ic_lyrics_24"
+        android:title="@string/lbl_lyrics"
+        app:showAsAction="always" />
 </menu>

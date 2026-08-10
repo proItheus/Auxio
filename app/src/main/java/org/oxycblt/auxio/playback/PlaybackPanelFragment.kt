@@ -42,6 +42,7 @@ import org.oxycblt.auxio.detail.DetailViewModel
 import org.oxycblt.auxio.list.ListViewModel
 import org.oxycblt.auxio.music.resolve
 import org.oxycblt.auxio.music.resolveNames
+import org.oxycblt.auxio.playback.lyrics.LyricsFragment
 import org.oxycblt.auxio.playback.queue.QueueViewModel
 import org.oxycblt.auxio.playback.state.RepeatMode
 import org.oxycblt.auxio.playback.ui.StyledSeekBar
@@ -246,6 +247,11 @@ class PlaybackPanelFragment :
             } catch (e: ActivityNotFoundException) {
                 requireContext().showToast(R.string.err_no_app)
             }
+            return true
+        }
+
+        if (item.itemId == R.id.action_open_lyrics) {
+            LyricsFragment.show(parentFragmentManager)
             return true
         }
 
