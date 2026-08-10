@@ -15,7 +15,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
-
+ 
 package org.oxycblt.auxio.playback.lyrics
 
 import org.junit.Assert.assertEquals
@@ -42,8 +42,7 @@ class EmbeddedLyricsTest {
     @Test
     fun picksId3v2Lyrics() {
         val lyrics = "[00:01.00]hello"
-        val metadata =
-            metadata(id3v2 = mapOf("LYRICS" to listOf(lyrics), "TIT2" to listOf("song")))
+        val metadata = metadata(id3v2 = mapOf("LYRICS" to listOf(lyrics), "TIT2" to listOf("song")))
 
         assertEquals(lyrics, EmbeddedLyrics.pick(metadata))
     }
