@@ -34,8 +34,11 @@ import androidx.core.view.updatePadding
 import androidx.dynamicanimation.animation.SpringForce
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlin.math.abs
+import kotlinx.coroutines.launch
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentPlaybackPanelBinding
 import org.oxycblt.auxio.detail.DetailViewModel
@@ -43,6 +46,7 @@ import org.oxycblt.auxio.list.ListViewModel
 import org.oxycblt.auxio.music.resolve
 import org.oxycblt.auxio.music.resolveNames
 import org.oxycblt.auxio.playback.lyrics.LyricsFragment
+import org.oxycblt.auxio.playback.lyrics.LyricsRepository
 import org.oxycblt.auxio.playback.queue.QueueViewModel
 import org.oxycblt.auxio.playback.state.RepeatMode
 import org.oxycblt.auxio.playback.ui.StyledSeekBar
@@ -84,6 +88,8 @@ class PlaybackPanelFragment :
     private var equalizerLauncher: ActivityResultLauncher<Intent>? = null
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
     private var currentPagerPosition = 0
+
+    @Inject lateinit var lyricsRepository: LyricsRepository
 
     override fun onCreateBinding(inflater: LayoutInflater) =
         FragmentPlaybackPanelBinding.inflate(inflater)
@@ -133,6 +139,15 @@ class PlaybackPanelFragment :
             // Make it easier to collapse the bottom sheet
             dampen()
             offscreenPageLimit = 1
+            // Open the lyrics sheet from the album cover, only reacting when lyrics exist.
+            setOnClickListener {
+                val song = playbackModel.song.value ?: return@setOnClickListener
+                viewLifecycleOwner.lifecycleScope.launch {
+                    if (lyricsRepository.load(song).isNotEmpty()) {
+                        LyricsFragment.show(parentFragmentManager)
+                    }
+                }
+            }
         }
 
         // Set up fast seek overlay
