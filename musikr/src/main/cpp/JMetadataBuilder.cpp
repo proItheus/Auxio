@@ -23,6 +23,7 @@
 #include <taglib/mp4tag.h>
 #include <taglib/textidentificationframe.h>
 #include <taglib/attachedpictureframe.h>
+#include <taglib/unsynchronizedlyricsframe.h>
 
 #include <taglib/tpropertymap.h>
 
@@ -71,6 +72,15 @@ void JMetadataBuilder::setId3v2(TagLib::ID3v2::Tag &tag) {
             TagLib::String key = frame->frameID();
             TagLib::StringList frameText = textFrame->fieldList();
             id3v2.add_id(key, frameText);
+        } else if (auto lyricsFrame =
+                dynamic_cast<TagLib::ID3v2::UnsynchronizedLyricsFrame*>(frame)) {
+            TagLib::String description = lyricsFrame->description();
+            TagLib::String lyricsText = lyricsFrame->text();
+            if (description.isEmpty() || description.upper() == "LYRICS") {
+                id3v2.add_id("LYRICS", lyricsText);
+            } else {
+                id3v2.add_id("LYRICS:" + description, lyricsText);
+            }
         } else if (auto pictureFrame =
                 dynamic_cast<TagLib::ID3v2::AttachedPictureFrame*>(frame)) {
             if (!firstPic) {

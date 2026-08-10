@@ -32,6 +32,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.oxycblt.musikr.Song
+import org.oxycblt.musikr.metadata.EmbeddedLyrics
 
 /** Loads synced lyrics from a sibling LRC file or an embedded lyrics column. */
 class LyricsRepository @Inject constructor(@ApplicationContext context: Context) {
@@ -49,7 +50,7 @@ class LyricsRepository @Inject constructor(@ApplicationContext context: Context)
             parse(readMediaStoreSidecar(song, names))
                 ?: parse(readDocumentSidecar(song, names))
                 ?: parse(readDirectSidecar(song, names))
-                ?: parse(readEmbeddedLyrics(song.uri))
+                ?: parse(readEmbeddedLyrics(song))
                 ?: emptyList()
         }
 
@@ -155,16 +156,8 @@ class LyricsRepository @Inject constructor(@ApplicationContext context: Context)
         }
     }
 
-    private fun readEmbeddedLyrics(uri: Uri): String? =
-        runCatching {
-                contentResolver
-                    .query(uri, arrayOf(EMBEDDED_LYRICS_COLUMN), null, null, null)
-                    ?.use { cursor ->
-                        val index = cursor.getColumnIndex(EMBEDDED_LYRICS_COLUMN)
-                        if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
-                    }
-            }
-            .getOrNull()
+    private fun readEmbeddedLyrics(song: Song): String? =
+        runCatching { EmbeddedLyrics.read(contentResolver, song) }.getOrNull()
 
     private fun readText(uri: Uri): String? =
         runCatching {
@@ -197,7 +190,6 @@ class LyricsRepository @Inject constructor(@ApplicationContext context: Context)
     }
 
     private companion object {
-        private const val EMBEDDED_LYRICS_COLUMN = "lyrics"
         private const val MAX_SOURCE_BYTES = 1024 * 1024
     }
 }
