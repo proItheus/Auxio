@@ -25,8 +25,10 @@ import android.media.audiofx.AudioEffect
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.LayoutInflater
 import android.view.MenuItem
+import android.view.MotionEvent
 import android.view.View
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -101,6 +103,7 @@ class PlaybackPanelFragment :
     private var lyricsSongUri: Uri? = null
     private var lyricsVisible = false
     private var currentPagerPosition = 0
+    private var lastLyricsInteractionElapsed = 0L
 
     @Inject lateinit var lyricsRepository: LyricsRepository
 
@@ -156,7 +159,20 @@ class PlaybackPanelFragment :
 
         lyricsBinding =
             ViewLyricsBinding.inflate(layoutInflater, binding.playbackLyricsContainer, true)
-        lyricsBinding?.lyricsRecycler?.adapter = lyricsAdapter
+        lyricsBinding?.lyricsRecycler?.apply {
+            adapter = lyricsAdapter
+            // Remember when the user last touched the lyrics so the active-line refocus can
+            // stand back while they browse the list.
+            setOnTouchListener { _, event ->
+                if (
+                    event.actionMasked == MotionEvent.ACTION_DOWN ||
+                        event.actionMasked == MotionEvent.ACTION_MOVE
+                ) {
+                    lastLyricsInteractionElapsed = SystemClock.uptimeMillis()
+                }
+                false
+            }
+        }
 
         // Set up fast seek overlay
         binding.playbackSong.apply {
@@ -332,7 +348,12 @@ class PlaybackPanelFragment :
         val cursor = lyricsCursor ?: return
         if (!cursor.update(positionDs.dsToMs())) return
         val activeIndex = cursor.activeIndex
-        if (lyricsAdapter.setActiveIndex(activeIndex) && activeIndex >= 0) {
+        val idle = SystemClock.uptimeMillis() - lastLyricsInteractionElapsed
+        if (
+            lyricsAdapter.setActiveIndex(activeIndex) &&
+                activeIndex >= 0 &&
+                idle >= LYRICS_REFOCUS_DELAY_MS
+        ) {
             lyricsBinding?.lyricsRecycler?.smoothScrollToPosition(activeIndex)
         }
     }
@@ -443,6 +464,7 @@ class PlaybackPanelFragment :
         lyricsLoadJob?.cancel()
         lyricsSongUri = songUri
         lyricsCursor = null
+        lastLyricsInteractionElapsed = 0L
         lyricsAdapter.submitList(emptyList())
         if (lyricsVisible) {
             lyricsBinding?.lyricsEmpty?.apply {
@@ -498,9 +520,12 @@ class PlaybackPanelFragment :
     }
 
     private fun updateLyricsAction() {
-        binding?.playbackToolbar?.getMenuButton(R.id.action_open_lyrics)?.setIconResource(
-            if (lyricsVisible) R.drawable.ic_close_24 else R.drawable.ic_lyrics_24
-        )
+        binding
+            ?.playbackToolbar
+            ?.getMenuButton(R.id.action_open_lyrics)
+            ?.setIconResource(
+                if (lyricsVisible) R.drawable.ic_close_24 else R.drawable.ic_lyrics_24
+            )
     }
 
     private fun seekToLyric(line: LyricLine) {
@@ -531,5 +556,10 @@ class PlaybackPanelFragment :
         }
     }
 
-    private companion object {}
+    private companion object {
+        /**
+         * How long the user must stop touching the lyrics before the active line refocus resumes.
+         */
+        private const val LYRICS_REFOCUS_DELAY_MS = 500L
+    }
 }
