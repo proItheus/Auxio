@@ -40,6 +40,8 @@ import androidx.dynamicanimation.animation.SpringForce
 import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.LinearSmoothScroller
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.math.abs
@@ -354,8 +356,27 @@ class PlaybackPanelFragment :
                 activeIndex >= 0 &&
                 idle >= LYRICS_REFOCUS_DELAY_MS
         ) {
-            lyricsBinding?.lyricsRecycler?.smoothScrollToPosition(activeIndex)
+            centerOnLyric(activeIndex)
         }
+    }
+
+    /** Smoothly scroll so the active lyric line sits in the vertical center of the view. */
+    private fun centerOnLyric(index: Int) {
+        val recycler = lyricsBinding?.lyricsRecycler ?: return
+        val layoutManager = recycler.layoutManager as? LinearLayoutManager ?: return
+        val scroller =
+            object : LinearSmoothScroller(recycler.context) {
+                override fun calculateDtToFit(
+                    viewStart: Int,
+                    viewEnd: Int,
+                    boxStart: Int,
+                    boxEnd: Int,
+                    snapPreference: Int,
+                ): Int =
+                    (boxStart + (boxEnd - boxStart) / 2) - (viewStart + (viewEnd - viewStart) / 2)
+            }
+        scroller.targetPosition = index
+        layoutManager.startSmoothScroll(scroller)
     }
 
     private fun updateRepeat(repeatMode: RepeatMode) {
