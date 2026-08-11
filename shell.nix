@@ -16,9 +16,13 @@ let
   cmakeVersion = "3.22.1";
 
   sdk = pkgs.androidenv.composeAndroidPackages {
-    # --- the three flags that keep emulator/system images out ---
-    includeEmulator = false;
-    includeSystemImages = false;
+    # --- emulator + system images for local UI verification ---
+    includeEmulator = true;
+    includeSystemImages = true;
+    systemImageTypes = [ "google_apis" ];
+    # arm64-v8a matches this Apple Silicon host; x86_64 guests are not
+    # supported by the macOS arm64 emulator.
+    abiVersions = [ "arm64-v8a" ];
     includeNDK = true; # set true only if you need C/C++ (ndk-build)
     ndkVersion = "28.2.13676358"; # must match ndk_version in build.gradle
     cmakeVersions = [ cmakeVersion ]; # must match musikr's externalNativeBuild cmake version
