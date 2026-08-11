@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zero-width size change for toolbar button groups. The expressive default
+     (safe_button_group_size_change) grows the pressed button by 15% and
+     MaterialButtonGroup shrinks its neighbors in sync, which visibly shifts
+     sibling buttons' icons; pin the change to 0% instead. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item app:widthChange="0%" />
+</selector>
