@@ -47,6 +47,7 @@ import javax.inject.Inject
 import kotlin.math.abs
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.oxycblt.auxio.R
@@ -577,10 +578,23 @@ class PlaybackPanelFragment :
         if (playbackModel.isPlaying.value) return
         val index = cursor.indexOf(line)
         if (index < 0) return
+        val startMs = line.startMs
         val endMs = cursor.intervalEnd(index)
         playbackModel.play()
         lyricPlaybackJob =
             viewLifecycleOwner.lifecycleScope.launch {
+                // play() above takes effect asynchronously: the isPlaying flow still reports
+                // paused here, and reading it now would skip the monitor and pause again
+                // immediately. Wait until the player actually starts before tracking the end.
+                playbackModel.isPlaying.first { it }
+                // The seek may also not have landed yet: wait until the position actually
+                // enters the line's interval before arming the end boundary, otherwise a
+                // backward seek looks like it already passed the end and pauses immediately.
+                while (isActive && playbackModel.isPlaying.value) {
+                    val positionMs = playbackModel.positionDs.value.dsToMs()
+                    if (positionMs >= startMs && positionMs < endMs) break
+                    delay(50)
+                }
                 while (isActive && playbackModel.isPlaying.value) {
                     if (playbackModel.positionDs.value.dsToMs() >= endMs) break
                     delay(50)
