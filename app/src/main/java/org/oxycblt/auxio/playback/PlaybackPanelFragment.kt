@@ -46,6 +46,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlin.math.abs
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.oxycblt.auxio.R
 import org.oxycblt.auxio.databinding.FragmentPlaybackPanelBinding
@@ -101,6 +103,7 @@ class PlaybackPanelFragment :
     private var userAwarePagerCallback: UserAwarePagerCallback? = null
     private var lyricsBinding: ViewLyricsBinding? = null
     private var lyricsLoadJob: Job? = null
+    private var lyricPlaybackJob: Job? = null
     private var lyricsCursor: LyricsCursor? = null
     private var lyricsSongUri: Uri? = null
     private var lyricsVisible = false
@@ -263,6 +266,8 @@ class PlaybackPanelFragment :
         equalizerLauncher = null
         lyricsLoadJob?.cancel()
         lyricsLoadJob = null
+        lyricPlaybackJob?.cancel()
+        lyricPlaybackJob = null
         lyricsCursor = null
         lyricsSongUri = null
         lyricsBinding?.lyricsRecycler?.adapter = null
@@ -483,6 +488,8 @@ class PlaybackPanelFragment :
     private fun loadLyrics(song: Song) {
         val songUri = song.uri
         lyricsLoadJob?.cancel()
+        lyricPlaybackJob?.cancel()
+        lyricPlaybackJob = null
         lyricsSongUri = songUri
         lyricsCursor = null
         lastLyricsInteractionElapsed = 0L
@@ -551,11 +558,35 @@ class PlaybackPanelFragment :
 
     private fun seekToLyric(line: LyricLine) {
         val song = playbackModel.song.value ?: return
+        val cursor = lyricsCursor ?: return
         // Round the target up to a deci-second boundary: the position flow is quantized with
         // floorDiv(100), so seeking to an exact start would be reported one tick as slightly
         // before the line, briefly re-highlighting the previous line.
         val targetMs = ((line.startMs + 99) / 100) * 100
         playbackModel.seekToMs(targetMs.coerceIn(0L, song.durationMs))
+        playLyricOnce(cursor, line)
+    }
+
+    /**
+     * If playback was paused when the line was tapped, play just this line and pause again at its
+     * end, making it easy to learn a song line by line. Tapping another line, loading a new song,
+     * or leaving the fragment cancels the pending pause.
+     */
+    private fun playLyricOnce(cursor: LyricsCursor, line: LyricLine) {
+        lyricPlaybackJob?.cancel()
+        if (playbackModel.isPlaying.value) return
+        val index = cursor.indexOf(line)
+        if (index < 0) return
+        val endMs = cursor.intervalEnd(index)
+        playbackModel.play()
+        lyricPlaybackJob =
+            viewLifecycleOwner.lifecycleScope.launch {
+                while (isActive && playbackModel.isPlaying.value) {
+                    if (playbackModel.positionDs.value.dsToMs() >= endMs) break
+                    delay(50)
+                }
+                playbackModel.pause()
+            }
     }
 
     private fun navigateToCurrentSong() {

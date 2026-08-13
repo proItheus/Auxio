@@ -124,6 +124,12 @@ class LyricsCursor(private val lines: List<LyricLine>) {
     val activeIndex: Int
         get() = index
 
+    /** The index of [line] in the lyric list, or -1. */
+    fun indexOf(line: LyricLine): Int = lines.indexOf(line)
+
+    /** The end of the line at [index]: the next line's start, or [Long.MAX_VALUE] for the last. */
+    fun intervalEnd(index: Int): Long = lines.getOrNull(index + 1)?.startMs ?: Long.MAX_VALUE
+
     /** Advance the cursor to [positionMs]. Returns true iff [activeIndex] changed. */
     fun update(positionMs: Long): Boolean {
         val nextStart = lines.getOrNull(index + 1)?.startMs ?: Long.MAX_VALUE

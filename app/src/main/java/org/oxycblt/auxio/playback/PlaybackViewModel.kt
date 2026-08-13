@@ -622,6 +622,18 @@ constructor(
         playbackManager.playing(!playbackManager.progression.isPlaying)
     }
 
+    /** Resume playback of the current song. */
+    fun play() {
+        L.d("Starting playback")
+        playbackManager.playing(true)
+    }
+
+    /** Pause playback of the current song. */
+    fun pause() {
+        L.d("Pausing playback")
+        playbackManager.playing(false)
+    }
+
     /** Toggle [isShuffled] (ex. from on to off) */
     fun toggleShuffled() {
         L.d("Toggling shuffled state")

@@ -65,4 +65,21 @@ class LyricsCursorTest {
         assertFalse(cursor.update(5_000))
         assertEquals(-1, cursor.activeIndex)
     }
+
+    @Test
+    fun lineIntervalsEndAtNextStart() {
+        val cursor = LyricsCursor(lines)
+        assertEquals(2_500, cursor.intervalEnd(0))
+        assertEquals(4_000, cursor.intervalEnd(1))
+        assertEquals(Long.MAX_VALUE, cursor.intervalEnd(2)) // last line has no end
+        assertEquals(Long.MAX_VALUE, cursor.intervalEnd(99)) // out of range
+    }
+
+    @Test
+    fun indexOfFindsLinesByValue() {
+        val cursor = LyricsCursor(lines)
+        assertEquals(0, cursor.indexOf(LyricLine(1_000, "a")))
+        assertEquals(2, cursor.indexOf(LyricLine(4_000, "c")))
+        assertEquals(-1, cursor.indexOf(LyricLine(9_999, "zzz")))
+    }
 }
