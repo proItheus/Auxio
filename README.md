@@ -24,6 +24,16 @@
     <a href="https://hosted.weblate.org/engage/auxio/"><img height=64 src="https://hosted.weblate.org/widgets/auxio/-/strings/287x66-grey.png" alt="Translation status" /></a>
 </p>
 
+## This fork
+
+This fork added synced lyrics support for Auxio. The code is rather sloppy, expect bugs. I mostly use synced lyrics embedded in music tags, so consider other use cases barely supported. Would be happy to accept bugfixes though.
+
+Click the cover image when playing music to show the lyrics view. Click any line to seek to that point.
+
+Bonus feature: when the music is paused, click a line to *only* play that line. This is to help practicing songs.
+
+You can download debug builds from github action artifacts.
+
 ## About
 
 Auxio is a local music player with a fast, reliable UI/UX without the many useless features present in other music players. Built off of modern media playback libraries, Auxio has superior library support and listening quality compared to other apps that use outdated Android functionality. In short, **It plays music.**
